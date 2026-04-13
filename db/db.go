@@ -24,21 +24,38 @@ func InitDb() {
 }
 
 func createTable() {
-	createTables := `
-	CREATE TABLE IF NOT EXISTS events(
+
+	createUserTable := `
+	CREATE TABLE IF NOT EXISTS users(
 	    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+	    email TEXT UNIQUE                             NOT NULL, 
+	    password TEXT NOT NULL
+	)`
+
+	_, err := Db.Exec(createUserTable)
+
+	if err != nil {
+		fmt.Println("ERRORs: ", err)
+		panic("Unable to create user table:")
+
+	}
+
+	createEventTables := `
+	CREATE TABLE IF NOT EXISTS events(
+	    id INTEGER PRIMARY KEY AUTOINCREMENT,
 	    name TEXT NOT NULL,
 	    description TEXT NOT NULL,
 	    location TEXT NOT NULL,
 	    times TEXT NOT NULL,
-	    UserId INTEGER	
+	    userId INTEGER,
+	    FOREIGN KEY(userId) REFERENCES users(id) 
 	)
 `
-	_, err := Db.Exec(createTables)
+	_, err = Db.Exec(createEventTables)
 
 	if err != nil {
 		fmt.Println("ERRORs: ", err)
-		panic("Unable to create a table:")
+		panic("Unable to create event table:")
 
 	}
 }

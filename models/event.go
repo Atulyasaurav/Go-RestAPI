@@ -5,19 +5,20 @@ import (
 )
 
 type Event struct {
-	Id          int64
-	name        string `binding: "required"`
-	description string `binding: "required"`
-	location    string `binding: "required"`
-	times       string `binding: "required"`
-	UserId      int
+	Id          int64  `json:"id"`
+	Name        string `json:"name" binding:"required"`
+	Description string `json:"description" binding:"required"`
+	Location    string `json:"location" binding:"required"`
+	Times       string `json:"times" binding:"required"`
+	UserId      int    `json:"userId"`
 }
 
 var events = []Event{}
 
-func (e Event) Save() error {
+func (e *Event) Save() error {
+
 	query := `INSERT INTO events(name, description, location, times, UserId)
-	VALUES (?, ?, ?, ?, ?)`
+    VALUES (?, ?, ?, ?, ?)`
 
 	stmt, err := db.Db.Prepare(query)
 
@@ -26,7 +27,8 @@ func (e Event) Save() error {
 	}
 	defer stmt.Close()
 
-	result, err := stmt.Exec(e.name, e.description, e.location, e.times, e.UserId)
+	// Yahan e.name ki jagah e.Name ho gaya hai
+	result, err := stmt.Exec(e.Name, e.Description, e.Location, e.Times, e.UserId)
 
 	if err != nil {
 		return err
@@ -54,7 +56,8 @@ func GetAllEvents() ([]Event, error) {
 
 	for rows.Next() {
 		var event Event
-		err := rows.Scan(&event.Id, &event.name, &event.description, &event.location, &event.times, &event.UserId)
+		// Scan mein bhi capital fields use honge
+		err := rows.Scan(&event.Id, &event.Name, &event.Description, &event.Location, &event.Times, &event.UserId)
 
 		if err != nil {
 			return nil, err
@@ -69,11 +72,46 @@ func GetEventById(id int64) (*Event, error) {
 	query := `SELECT * FROM events WHERE id=?`
 	row := db.Db.QueryRow(query, id)
 	var event Event
-	err := row.Scan(&event.Id, &event.name, &event.description, &event.location, &event.times, &event.UserId)
+	// Scan mein capital fields use honge
+	err := row.Scan(&event.Id, &event.Name, &event.Description, &event.Location, &event.Times, &event.UserId)
 
 	if err != nil {
 		return nil, err
 	}
 
 	return &event, nil
+}
+
+func (e Event) Update() error {
+
+	query := `UPDATE events 
+				SET name = ?, description = ?, location = ?, times = ?
+				WHERE id = ?`
+
+	stmt, err := db.Db.Prepare(query)
+
+	if err != nil {
+		return err
+	}
+
+	defer stmt.Close()
+
+	_, err = stmt.Exec(e.Name, e.Description, e.Location, e.Times, e.Id)
+
+	return err
+
+}
+
+func (e Event) Delete() error {
+
+	query := `DELETE FROM events WHERE id = ?`
+	stmt, err := db.Db.Prepare(query)
+	if err != nil {
+		return err
+	}
+	defer stmt.Close()
+	_, err = stmt.Exec(e.Id)
+
+	return err
+
 }
